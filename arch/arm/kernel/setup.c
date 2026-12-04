@@ -1159,7 +1159,12 @@ void __init setup_arch(char **cmdline_p)
 	if (mdesc->restart)
 		arm_pm_restart = mdesc->restart;
 
-	unflatten_device_tree();
+	/*
+	 * H82: work from a copy of the device tree in the kernel's memory. The
+	 * stock U-Boot leaves the blob where the media zone is (0x43ba1000, above
+	 * mem=48M), and the unflattened tree points into the blob it was built from.
+	 */
+	unflatten_and_copy_device_tree();
 
 	arm_dt_init_cpu_maps();
 	psci_dt_init();

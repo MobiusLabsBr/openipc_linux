@@ -740,6 +740,24 @@ void __init bsp_memory_init(void)
 	/* a part with less DRAM than usual still gets a zone, half of it */
 	if (bsp_os + SZ_8M > bsp_dram)
 		bsp_os = ALIGN(bsp_dram / 2, BSP_ZONE_ALIGN);
+	/*
+	 * H82 (stock vendor U-Boot, whose env cannot change): with no osmem=,
+	 * no mmz_allocator= and no mmz=, the bootloader's mem= is its split --
+	 * the OS's share, the rest the media zone -- and is kept, as a carve-out
+	 * like the vendor kernel's. Out of range, it is reported and the default
+	 * stays.
+	 */
+	if (!bsp_os_req && !bsp_alloc_req[0] && booted < bsp_dram) {
+		if (booted >= SZ_32M && ALIGN(booted, BSP_ZONE_ALIGN) + SZ_8M <= bsp_dram) {
+			bsp_os = ALIGN(booted, BSP_ZONE_ALIGN);
+			cma = false;
+			pr_info("hisi_mem: mem=%lluM from the bootloader kept, the rest is the media zone\n",
+				(u64)booted >> 20);
+		} else {
+			pr_warn("hisi_mem: mem=%lluM from the bootloader out of range for %lluM DRAM, not kept\n",
+				(u64)booted >> 20, (u64)bsp_dram >> 20);
+		}
+	}
 	if (bsp_os_req) {
 		if (bsp_os_req >= SZ_32M &&
 		    ALIGN(bsp_os_req, BSP_ZONE_ALIGN) + SZ_8M <= bsp_dram)
